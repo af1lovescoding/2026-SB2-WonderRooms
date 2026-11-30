@@ -5,11 +5,21 @@ import Mountain from "./Mountain.js";
 import DemHeightSource from "./terrain/DemHeightSource.js";
 import ProceduralHeightSource from "./terrain/ProceduralHeightSource.js";
 
-const FILE = "swissalti3d_2024_2614-1091_0.5_2056_5728.tif";
-const demUrl = new URL(`./Data/${FILE}`, import.meta.url).href;
+const TILES = {
+  cervin: {
+    label: "Cervin 6×6 km (2 m)",
+    file: "cervin_6km_2m_2056.tif",
+    url: new URL("./Data/cervin_6km_2m_2056.tif", import.meta.url).href,
+  },
+  alti2614: {
+    label: "swissALTI3D 2614-1091 1 km (0.5 m)",
+    file: "swissalti3d_2024_2614-1091_0.5_2056_5728.tif",
+    url: new URL("./Data/swissalti3d_2024_2614-1091_0.5_2056_5728.tif", import.meta.url).href,
+  },
+};
 const demSource = new DemHeightSource();
 const proceduralSource = new ProceduralHeightSource();
-const sourceSelection = { source: "swisstopo", dataResolution: 1000 };
+const sourceSelection = { source: "swisstopo", tile: "cervin", dataResolution: 1000 };
 let requestId = 0;
 const sourceParams = {
   seed: 1,
@@ -52,7 +62,8 @@ scene.add(sunlight);
 
 let grid;
 let gridSize;
-let framedSource;
+let displayedDem;
+let framedTile;
 let framedWidth;
 let framedDepth;
 const info = {
@@ -83,7 +94,9 @@ sourceFolder.add(sourceParams, "falloff", 0, 1, 0.01).onFinishChange(setFalloff)
 sourceFolder.add({ randomizeSeed }, "randomizeSeed").name("Randomize seed");
 
 const demFolder = gui.addFolder("swisstopo");
-demFolder.add(sourceSelection, "dataResolution", [250, 500, 1000, 2000])
+const tileOptions = Object.fromEntries(Object.entries(TILES).map(([key, tile]) => [tile.label, key]));
+demFolder.add(sourceSelection, "tile", tileOptions).name("Tile").onChange(setTile);
+demFolder.add(sourceSelection, "dataResolution", [250, 500, 1000, 1500, 3000])
   .name("Data resolution").onChange(setDataResolution);
 
 const meshFolder = gui.addFolder("Mesh");
@@ -122,16 +135,21 @@ function setSource() {
   }
 }
 
+function setTile() {
+  loadDem();
+}
+
 function setDataResolution() {
   loadDem();
 }
 
 async function loadDem() {
   const id = ++requestId;
+  const { tile, dataResolution } = sourceSelection;
   infoFolder.title("Info (loading…)");
 
   try {
-    const heightField = await demSource.load(demUrl, { maxSize: sourceSelection.dataResolution });
+    const heightField = await demSource.load(TILES[tile].url, { maxSize: dataResolution });
     if (id !== requestId) return;
 
     const segments = Math.min(heightField.cols - 1, 1024);
@@ -142,6 +160,7 @@ async function loadDem() {
       mountain.setHeightField(heightField);
       if (segments !== mountain.segmentsX) mountain.setResolution(segments, segments);
     }
+    displayedDem = { tile, dataResolution };
     meshParams.segments = segments;
     segmentsController.updateDisplay();
     syncView();
@@ -190,6 +209,7 @@ function setFalloff() {
 
 function regenerate() {
   mountain.setHeightField(generateHeightField());
+  displayedDem = undefined;
   syncView();
 }
 
@@ -236,9 +256,9 @@ function syncView() {
     scene.add(grid);
   }
 
-  const displayedSource = geo ? "swisstopo" : "procedural";
-  if (framedSource !== displayedSource || framedWidth !== info.width || framedDepth !== info.depth) {
-    framedSource = displayedSource;
+  const tile = displayedDem?.tile;
+  if (framedTile !== tile || framedWidth !== info.width || framedDepth !== info.depth) {
+    framedTile = tile;
     framedWidth = info.width;
     framedDepth = info.depth;
     reframeCamera(size);
@@ -284,9 +304,8 @@ function disposeGrid() {
 }
 
 async function downloadGLB() {
-  const geo = mountain.heightField.geo;
-  const filename = geo
-    ? `mountain-swissalti3d-${Math.round(geo.originX)}-${Math.round(geo.originY)}.glb`
+  const filename = displayedDem
+    ? `mountain-${displayedDem.tile}-${displayedDem.dataResolution}.glb`
     : `mountain-seed${sourceParams.seed}.glb`;
 
   try {

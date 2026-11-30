@@ -107,7 +107,10 @@ No logic lives in the GUI callbacks.
    tif row 0 = north = -Z, col 0 = west = -X. NoData is replaced. Optional downsampling for
    speed. The sandbox gets a Source dropdown (procedural / swisstopo) and the camera reframes
    to the tile.
-5. **Blender check.** Import the GLB; real size; normals and UV present. Done by the user.
+5. **Cervin 6×6 km tile.** Convert the 576 MB raw mosaic offline (box-average to 2 m, fill the
+   empty corner tiles flat at the minimum), commit the converted file, and add a Tile dropdown.
+   See `05-phase-5-ticket.md`.
+6. **Blender check.** Import the GLB; real size; normals and UV present. Done by the user.
 
 ## Backlog (from the phase 4 review, not scheduled)
 - **DEM downsampling:** decode at full resolution, clean NoData, then resample corner-aligned
