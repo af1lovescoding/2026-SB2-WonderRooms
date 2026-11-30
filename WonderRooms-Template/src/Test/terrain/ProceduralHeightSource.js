@@ -21,7 +21,7 @@ export default class ProceduralHeightSource {
     lacunarity = 2,       // Frequency multiplier from 1 to 4.
     gain = 0.5,           // Amplitude multiplier from 0 to 1.
     ridged = 0.5,         // Blend from 0 (fBm) to 1 (ridged).
-    peakHeight = 1800,    // Nonnegative height scale in meters, within Float32 range.
+    peakHeight = 1800,    // Nonnegative summit elevation in meters, rounded to Float32.
     falloff = 0.85,       // Radial fade from 0 (off) to 1 (zero at the edges).
   } = {}) {
     const rng = mulberry32(seed);
@@ -32,6 +32,7 @@ export default class ProceduralHeightSource {
     const colSpan = cols - 1;
     const rowSpan = rows - 1;
     const span = Math.max(colSpan, rowSpan, 1);
+    let rawMax = 0;
 
     for (let row = 0; row < rows; row++) {
       const v = rowSpan === 0 ? 0 : 2 * row / rowSpan - 1;
@@ -57,7 +58,17 @@ export default class ProceduralHeightSource {
 
         const radius = Math.min(1, Math.hypot(u, v));
         const fade = 1 - falloff * radius * radius;
-        data[row * cols + col] = (total / weight) * fade * peakHeight;
+        const index = row * cols + col;
+        data[index] = (total / weight) * fade;
+        rawMax = Math.max(rawMax, data[index]);
+      }
+    }
+
+    if (peakHeight === 0) {
+      data.fill(0);
+    } else if (rawMax > 0) {
+      for (let i = 0; i < data.length; i++) {
+        data[i] = (data[i] / rawMax) * peakHeight;
       }
     }
 

@@ -37,4 +37,4 @@ Review fix applied: `sample(-1e-12, …)` returned NaN; `u,v` are now clamped.
   (`git add WonderRooms-Template/src/Test`) will include it unless you say otherwise.
 
 ## Commit
-_Pending approval._
+`7c16fd4` (pushed to `Mountain_Test`; includes `supervisor-brief.md`).
