@@ -47,5 +47,10 @@ For the user's inspection:
 - The GUI panel covers a large part of a narrow window.
 - Segment dragging rebuilds on every change (`onChange`, as specified); high values may stutter.
 
+## Follow-ups for the next phase (from the architect, not done)
+- `revokeObjectURL` delay 0 → about 1000 ms (Firefox can cancel the download).
+- Move the `GridHelper` slightly below y=0 (e.g. y=-1) to avoid z-fighting with flat terrain.
+- Next phase will likely be a swisstopo COG GeoTIFF `DemHeightSource`; wait for instructions.
+
 ## Commit
-_Pending approval._
+`e17f62b` (pushed to `Mountain_Test`).
