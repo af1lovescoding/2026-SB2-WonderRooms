@@ -61,4 +61,4 @@ Environment: a dev server not started by the supervisor was running on port 5173
 second one, so checks read from it and it was left running.
 
 ## Commit
-_Pending approval._
+`7d7e80a` (pushed to `Mountain_Test`). Open points 1-6 were deferred by the architect (see the plan's Backlog).
