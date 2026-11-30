@@ -37,10 +37,11 @@ src/Test/
     DemHeightSource.js        ← real data → HeightField (phase 5, format TBD)
   mountain-main.js            ← sandbox entry (camera, lights, OrbitControls, lil-gui)
   mountain.html               ← sandbox page (Vite dev serves it at /src/Test/mountain.html)
-  data/                       ← DEM files if any (phase 5)
+  Data/                       ← swisstopo DEM tiles (committed), e.g. swissalti3d_2024_2614-1091_0.5_2056_5728.tif
 ```
 `App.js`, `main.js`, `index.html`, `package.json` and the existing classes are **not touched**.
 **No file is created outside `src/Test/`** (so no `vite.config.js`). The test page is dev-only.
+Exception approved by the user on 2026-11-30: the `geotiff` dependency in `package.json` and `package-lock.json`.
 
 ### HeightField (the contract between data and mesh)
 ```js
@@ -100,17 +101,24 @@ No logic lives in the GUI callbacks.
 3. **Sandbox page + lil-gui.** `npm run dev` and then `/src/Test/mountain.html` shows an orbitable
    mountain, and every slider works live. No console errors. `npm run build` still passes (the
    test page is dev-only and isn't part of the build).
-4. **GLB export.** The downloaded file imports into Blender at the right size (a 5 km tile reads
-   as 5000 m), with smooth normals and a 0..1 UV map present.
-5. **Real DEM** (once the user picks data). Adds `DemHeightSource` that returns the same
-   `HeightField`.
-   - Prefer **Terrarium RGB PNG** (`h = R*256 + G + B/256 − 32768`), which decodes correctly
-     through a canvas, or **raw Float32 `.bin` + JSON meta** that we preprocess offline with
-     GDAL.
-   - Avoid 16-bit grayscale PNG: browsers squash it to 8 bits in a canvas.
-   - GeoTIFF directly needs the `geotiff` npm package (ask before adding it).
-   - Candidate data: swisstopo swissALTI3D (2 m, GeoTIFF), Copernicus GLO-30, SRTM, AWS Terrain
-     Tiles (Terrarium).
+4. **swisstopo DEM (`DemHeightSource`) + sandbox source switch.** Input: swissALTI3D COG
+   GeoTIFF (2000×2000, 0.5 m, Float32, LZW, LV95/EPSG:2056), read with the `geotiff` npm
+   package (user approved). Returns the same `HeightField`, and `Mountain.js` is unchanged.
+   tif row 0 = north = -Z, col 0 = west = -X. NoData is replaced. Optional downsampling for
+   speed. The sandbox gets a Source dropdown (procedural / swisstopo) and the camera reframes
+   to the tile.
+5. **Blender check.** Import the GLB; real size; normals and UV present. Done by the user.
+
+## Backlog (from the phase 4 review, not scheduled)
+- **DEM downsampling:** decode at full resolution, clean NoData, then resample corner-aligned
+  through `HeightField.sample()`. Exact 999.5 m spacing and no NoData bleeding. geotiff's
+  "bilinear" is really point-picking. Current error is at most 3.5 m horizontally, so it's not urgent.
+- **Open surface:** the underside is visible from the low side. Option: an optional skirt/base
+  in `Mountain` (`base: { depth }`) that closes the mesh into a solid block. Useful for the
+  diorama on the slab and for the Blender bake. **The user decides.**
+- Per-source segment defaults (procedural resets to 256).
+- Keep the dropdown in sync with the shown terrain after a failed load.
+- Cache the decoded full-res raster so changing resolution doesn't re-fetch and re-decode.
 
 ## Roles and workflow
 
