@@ -49,4 +49,4 @@ Review fix applied: Codex had switched to `Float64Array` for non-Float32 `peakHe
 - `heightScale` and constructor `heightField` shape are not validated beyond presence.
 
 ## Commit
-_Pending approval._
+`82c08f2` (pushed to `Mountain_Test`).
